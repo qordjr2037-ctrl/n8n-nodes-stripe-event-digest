@@ -1,0 +1,43 @@
+{
+  "name": "n8n-nodes-stripe-event-digest",
+  "version": "0.1.0",
+  "description": "n8n community node: turn raw Stripe webhook events into category (new subscription, upgrade, downgrade, churn, failed payment, refund, dispute), MRR change and a one-line Slack summary. No credentials, no network calls.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "stripe",
+    "mrr",
+    "saas metrics",
+    "churn",
+    "failed payment",
+    "dunning",
+    "slack",
+    "webhook"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "DeskWorks AI"
+  },
+  "homepage": "https://github.com/qordjr2037-ctrl/n8n-nodes-stripe-event-digest",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qordjr2037-ctrl/n8n-nodes-stripe-event-digest.git"
+  },
+  "main": "dist/nodes/StripeEventDigest/StripeEventDigest.node.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "test": "node test.js"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [],
+    "nodes": [
+      "dist/nodes/StripeEventDigest/StripeEventDigest.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

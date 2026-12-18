@@ -1,0 +1,25 @@
+const assert=require('assert');
+const {StripeEventDigest,digest}=require('./dist/nodes/StripeEventDigest/StripeEventDigest.node.js');
+const price=(a,i='month')=>({price:{unit_amount:a,currency:'usd',recurring:{interval:i,interval_count:1}},quantity:1});
+let d=digest({id:'evt_1',type:'customer.subscription.created',livemode:true,data:{object:{customer:'cus_1',status:'active',items:{data:[price(4900)]}}}});
+assert.equal(d.category,'new_subscription');assert.equal(d.mrr_delta,49);
+d=digest({type:'customer.subscription.updated',data:{object:{customer:'cus_1',status:'active',items:{data:[price(120000,'year')]}},previous_attributes:{items:{data:[price(4900)]}}}});
+assert.equal(d.category,'upgrade');assert.equal(d.mrr_delta,51);
+d=digest({type:'customer.subscription.updated',data:{object:{customer:'cus_1',status:'active',quantity:2,plan:{amount:1000,currency:'usd',interval:'month',interval_count:1}},previous_attributes:{quantity:5}}});
+assert.equal(d.category,'downgrade');assert.equal(d.mrr_delta,-30);
+d=digest({type:'customer.subscription.deleted',data:{object:{customer:'cus_2',status:'canceled',items:{data:[price(2900)]}}}});
+assert.equal(d.category,'churn');assert.equal(d.mrr_delta,-29);
+d=digest({type:'invoice.payment_failed',livemode:false,data:{object:{customer:'cus_3',customer_email:'a@example.com',amount_due:1999,currency:'usd'}}});
+assert.equal(d.category,'payment_failed');assert.equal(d.amount,19.99);assert.ok(d.summary.includes('a@example.com')&&d.summary.includes('test mode'));
+d=digest({type:'charge.refunded',data:{object:{amount_refunded:5000,currency:'jpy'}}});
+assert.equal(d.amount,5000);
+d=digest({type:'customer.subscription.updated',data:{object:{status:'active',cancel_at_period_end:true,items:{data:[price(900)]}},previous_attributes:{cancel_at_period_end:false}}});
+assert.equal(d.category,'cancel_scheduled');
+(async()=>{
+ const n=new StripeEventDigest();
+ const items=[{json:{body:{type:'customer.subscription.deleted',data:{object:{items:{data:[price(900)]}}}}}},{json:{type:'invoice.paid',data:{object:{amount_paid:900,currency:'usd'}}}}];
+ const ctx={getInputData:()=>items,getNodeParameter:(n,i,def)=>({eventField:'',onlyCategories:['churn'],keepOriginal:false})[n]??def};
+ const r=await n.execute.call(ctx);
+ assert.equal(r[0].length,1);assert.equal(r[0][0].json.category,'churn');assert.equal(n.description.properties.length,3);
+ console.log('ok',r[0][0].json.summary);
+})();
